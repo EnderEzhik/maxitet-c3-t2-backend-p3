@@ -18,7 +18,7 @@ async def _mark_job_failed(job_id: UUID, error: str):
         job = await get_job(session=session, job_id=job_id)
         if job is None:
             return
-        
+
         await update_job_state(
             session=session,
             job=job,
@@ -27,27 +27,41 @@ async def _mark_job_failed(job_id: UUID, error: str):
             error=error
         )
 
-        logger.error("Set status -> FAILED")
-
 
 @celery_app.task(name="run_job_task", bind=True, max_retries=3)
 def run_job_task(self, job_id: str):
+    worker_log = logger.bind(
+        component="worker",
+        job_id=job_id,
+    )
+
     try:
         asyncio.run(execute_job(UUID(job_id)))
-    
-    except PermanentJobError as e:
-        logger.error(f"Permanent error for job_id={job_id}: {e}")
-        asyncio.run(_mark_job_failed(job_id=UUID(job_id), error=str(e)))
-        return
-    
-    except (httpx.RequestError, httpx.HTTPStatusError) as e:
-        logger.warning(
-            f"Retryable error for job_id={job_id}. "
-            f"Attempt #{self.request.retries + 1}/{self.max_retries + 1}. "
-        )
 
+    except PermanentJobError as e:
+        worker_log.bind(event="job_failed").error(f"Permanent error: {e}")
+
+        asyncio.run(_mark_job_failed(job_id=UUID(job_id), error=str(e)))
+        raise
+
+    except (httpx.RequestError, httpx.HTTPStatusError) as e:
         if self.request.retries >= self.max_retries:
+            worker_log.bind(event="job_failed").error(f"Job failed after retries: {e}")
+
             asyncio.run(_mark_job_failed(job_id=UUID(job_id), error=str(e)))
             raise
 
-        raise self.retry(exc=e, countdown=2**(self.request.retries + 1))
+        retry_number = self.request.retries + 1
+
+        worker_log.bind(
+            event="job_retry",
+            retry_number=retry_number
+        ).warning(f"Retryable error: {e}")
+
+        raise self.retry(exc=e, countdown=2**retry_number)
+
+    except Exception as e:
+        worker_log.bind(event="job_failed").exception(f"Unexpected worker error: {e}")
+
+        asyncio.run(_mark_job_failed(job_id=UUID(job_id), error=str(e)))
+        raise

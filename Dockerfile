@@ -10,6 +10,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
+COPY alembic ./alembic
+COPY alembic.ini .
 
-ENTRYPOINT ["celery", "-A", "app.core.celery_app:celery_app", "worker", "--loglevel=info"]
-CMD ["-Q", "default", "--hostname=default@%h", "-c", "1"]
+COPY tests ./tests
+COPY pytest.ini .

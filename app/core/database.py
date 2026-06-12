@@ -6,15 +6,14 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from fastapi import Depends
 from app.core.settings import settings
 
-
 engine = create_async_engine(
-    settings.database_url_async,
+    settings.database_url_async, 
     echo=settings.DB_ECHO,
     poolclass=NullPool
 )
 
 AsyncSessionLocal = async_sessionmaker(
-    bind=engine,
+    bind=engine, 
     class_=AsyncSession,
     expire_on_commit=False
 )
@@ -23,6 +22,5 @@ AsyncSessionLocal = async_sessionmaker(
 async def get_session():
     async with AsyncSessionLocal() as session:
         yield session
-
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]

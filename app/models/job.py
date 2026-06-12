@@ -16,7 +16,6 @@ class JobStatus(StrEnum):
 class JobType(StrEnum):
     HTTP_CHECK = "HTTP_CHECK"
     WORD_STATS = "WORD_STATS"
-    WORD_STATS_COMPARE = "WORD_STATS_COMPARE"
 
 
 class QueueName(StrEnum):
@@ -47,7 +46,7 @@ class JobsSummaryOut(SQLModel):
     processing: int
     done: int
     failed: int
-
+    
 
 class JobDB(SQLModel, table=True):
     __tablename__ = "jobs"
@@ -60,11 +59,11 @@ class JobDB(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(UTC),
         sa_type=DateTime(timezone=True))
-
+    
     finished_at: datetime | None = Field(
         default=None,
         sa_type=DateTime(timezone=True))
-
+    
     error: str | None = Field(default=None, max_length=2000)
 
     payload: str | None = Field(default=None, max_length=5000)

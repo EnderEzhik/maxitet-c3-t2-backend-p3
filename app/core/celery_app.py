@@ -2,7 +2,9 @@ from celery import Celery
 from kombu import Queue
 
 from app.core.settings import settings
+from app.core.logging_config import setup_logging
 
+setup_logging()
 
 celery_app = Celery(main="jobs", broker=settings.redis_url)
 celery_app.conf.update(
