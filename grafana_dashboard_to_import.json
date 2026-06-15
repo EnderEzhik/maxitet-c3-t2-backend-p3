@@ -252,7 +252,7 @@
                       },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(flower_)",
+                        "expr": "sum(flower_worker_online)",
                         "legendFormat": "__auto",
                         "range": true
                       }
